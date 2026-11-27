@@ -424,10 +424,30 @@ class StPagesHelpTest(DeltaGeneratorTestCase):
         assert page.help == "Opens the docs."
 
     def test_help_is_set_without_a_script_run_context(self):
-        """Page.help works in bare Python, where the constructor returns early."""
+        """Page.help works in bare Python, where the constructor skips script lookup."""
         with patch("streamlit.navigation.page.get_script_run_ctx", return_value=None):
             page = st.Page("page.py", help="  Bare Python.")
         assert page.help == "Bare Python."
+        assert page.title == "page"
+        assert page.url_path == "page"
+        assert page.icon == ""
+        assert page.is_external is False
+
+    def test_metadata_is_initialized_without_a_script_run_context(self):
+        """Callable and external URL pages expose metadata outside an active session."""
+        with patch("streamlit.navigation.page.get_script_run_ctx", return_value=None):
+            callable_page = st.Page(lambda: None, title="Dashboard", icon="🔥")
+            external_page = st.Page("https://docs.streamlit.io", title="Docs")
+
+        assert callable_page.title == "Dashboard"
+        assert callable_page.icon == "🔥"
+        assert callable_page.url_path == "<lambda>"
+        assert callable_page.is_external is False
+
+        assert external_page.title == "Docs"
+        assert external_page.is_external is True
+        assert external_page.external_url == "https://docs.streamlit.io"
+        assert external_page.url_path == "docs"
 
     def test_pages_directory_pages_have_no_help(self):
         """Pages created for the pages/ directory never get help."""

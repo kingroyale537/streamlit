@@ -354,10 +354,6 @@ class Page:
         self._visibility: Literal["visible", "hidden"] = visibility
         self._help: str = _normalize_page_help(help)
 
-        ctx = get_script_run_ctx()
-        if not ctx:
-            return
-
         # Check if page is an external URL
         if isinstance(page, str) and is_url(page):
             if title is None or title.strip() == "":
@@ -404,10 +400,12 @@ class Page:
                 page_path, error_prefix="Unable to create Page. "
             )
 
-        main_path = ctx.pages_manager.main_script_parent
         if isinstance(page, str):
             page = Path(page)
-        if isinstance(page, Path):
+
+        ctx = get_script_run_ctx()
+        if isinstance(page, Path) and ctx is not None:
+            main_path = ctx.pages_manager.main_script_parent
             page = (main_path / page).resolve()
 
             if not page.is_file():
